@@ -32,9 +32,9 @@ Este proyecto se desarrolla con ayuda de IA, de forma abierta:
 
 ## Estado
 
-Fase 6 conseguida (29 de diciembre de 2026): pantalla de título en el emulador Azahar, intro completa con diálogos y mapa jugable con Wendy moviéndose en las 4 direcciones (demostrado en el banco de PC con el mismo código que corre en la 3DS; captura y vídeo en el panel del proyecto). El Tilemap de MZ solo traía renderer WebGL, así que el runtime incluye una ruta canvas propia con caché de capas.
+Fase 7 conseguida (29 de diciembre de 2026): además del título en Azahar, la intro y el mapa jugable, ya hay combate real (comandos de acción incluidos, con sustituto propio de partículas para Effekseer, que va en WebAssembly), guardado/carga en SD comprobado tras reiniciar, y audio OGG decodificado de verdad (ndsp en la 3DS). Demostrado en el banco de PC con el mismo código que corre en la 3DS; captura y vídeo en el panel del proyecto.
 
-Pendiente: probar en la New 3DS real (velocidad de verdad), combate, guardado en SD, audio y recortar memoria para que quepa en consola. El plan por fases, con riesgos, está en `PLAN.md`.
+Pendiente: probar en la New 3DS real (velocidad de verdad), optimizar el render por software, doble pantalla y recortar memoria para que quepa en consola. El plan por fases, con riesgos, está en `PLAN.md`.
 
 Sin promesas: el riesgo principal sigue siendo el rendimiento. QuickJS sin JIT en el ARM11 de la New 3DS puede no dar para que el juego sea jugable, y la memoria (124 MB en CIA) es mucho menor que los 2 GB que el juego pide en PC.
 

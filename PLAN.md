@@ -106,3 +106,14 @@ Runtime propio en `runtime/` (fuera del repo de momento; solo se suben PLAN.md y
 - Errores encontrados y resueltos sin parar: animación de Wendy sin cargar reventaba `Sprite_Character.updateFrame` (guarda hasta que cargue); a los gradientes falsos les faltaba `addTransparentColorStops` de Community_Lighting (implementado con anillos aproximados); imagen `BACK%20BUTTON.png` no cargaba (decodificar %XX al abrir archivos); fuga de superficies hasta agotar las 1024 (caché de imágenes por ruta + liberar superficie al destruir Bitmaps); el banco de PC escribía un PPM por frame (ahora cada 120).
 - Memoria sigue alta (~120-160 MB de superficies en PC): hay que recortar para que quepa en consola (fase 8). Velocidad real solo en la New 3DS del autor (fase 5, pendiente de su prueba; no se espera por ella).
 - Siguiente: fase 7, combate (Effekseer en WASM es el riesgo), guardado en SD y audio.
+
+## Fase 7: combate, guardado y audio (29-12-2026)
+
+- Combate real en el banco de PC (mismo código 3DS): tropa 2 (Frydusa), fases input → ActionCommand → action → turn → battleEnd, HP bajando en ambos lados. Captura `runtime/combate-fase7.png` y vídeo `runtime/combate-fase7.mp4`, subidos al panel.
+- Errores encontrados y resueltos sin parar: faltaba `window.name` (un plugin lo usa sin declarar; en cascada rompía spriteset y log de batalla); el fondo de batalla no se dibujaba porque el canvas falso no implementaba patrones (TilingSprite) — `fillPattern` nativo en C; el primer intento en JS generó millones de drawImage y se sustituyó por el nativo.
+- Effekseer (WASM) sigue sin correr: sustituto propio de partículas sobre el objetivo (handle vivo ~45 frames, estallido de 24 partículas en canvas). Los timings de sonido/flash del core sí se ejecutan.
+- Guardado: StorageManager mapeado a SD (`save/*.rmmzsave.b64`, base64 del zip de pako) + localStorage persistente en `save/localstorage.json`. Comprobado: guardar ranura 1, cargar, y el archivo sobrevive a reiniciar el proceso.
+- Audio real: stb_vorbis decodifica los OGG (BGM título/combate, BGS lluvia, SE), con pico/RMS en el log y WAV de evidencia en PC. En 3DS suena por ndsp si está el firmware DSP; si no, silencio sin bloquear. WebAudio del core parcheado a nativo (duración real, play/stop/volumen por canal).
+- Memoria: caché de imágenes con límite LRU (220) y de reducciones (48), liberando superficies. Superficies en combate ~61-95 MB en PC: aún hay que recortar para consola (fase 8).
+- `.3dsx` recompilado con todo lo anterior (ndsp + stb_vorbis compilan para ARM11).
+- Siguiente: fase 8, velocidad (render por software lento), doble pantalla y pulido; fase 5 sigue pendiente de la prueba en consola real del autor.
