@@ -32,16 +32,11 @@ Este proyecto se desarrolla con ayuda de IA, de forma abierta:
 
 ## Estado
 
-Fase 4 en curso (29 de diciembre de 2026):
+Fase 6 conseguida (29 de diciembre de 2026): pantalla de título en el emulador Azahar, intro completa con diálogos y mapa jugable con Wendy moviéndose en las 4 direcciones (demostrado en el banco de PC con el mismo código que corre en la 3DS; captura y vídeo en el panel del proyecto). El Tilemap de MZ solo traía renderer WebGL, así que el runtime incluye una ruta canvas propia con caché de capas.
 
-- Juego inspeccionado: **RPG Maker MZ v1.8.0**, 640×360, archivos sin cifrar, 23 plugins. El riesgo técnico principal es Effekseer (efectos) en WebAssembly.
-- Cadena de compilación funcionando: un homebrew mínimo de prueba compila a `.3dsx` y corre en el emulador Azahar (escribe un archivo en la SD virtual y no se cuelga).
-- **QuickJS ya corre en la 3DS emulada**: un homebrew de prueba ejecuta JavaScript (funciones, clases, JSON, Map, regex…) y deja el resultado en un archivo de la SD virtual, con benchmarks. También incluye la semilla del «navegador falso» (window, document, localStorage, timers).
-- **Navegador falso funcionando**: el juego arranca entero (core MZ + los 23 plugins) sobre QuickJS con un canvas 2D por software y PixiJS en modo canvas. En el banco de pruebas de PC ya se ve la **pantalla de título completa**; en el emulador Azahar el mismo programa arranca y llega a la pantalla de logos, de momento muy lento. El siguiente paso es ver el título en el emulador y después en la consola real.
+Pendiente: probar en la New 3DS real (velocidad de verdad), combate, guardado en SD, audio y recortar memoria para que quepa en consola. El plan por fases, con riesgos, está en `PLAN.md`.
 
-El plan por fases, con riesgos, está en `PLAN.md`.
-
-Sin promesas: el riesgo principal es el rendimiento. QuickJS sin JIT en el ARM11 de la New 3DS puede no dar para que el juego sea jugable, y la memoria (124 MB en CIA) es mucho menor que los 2 GB que el juego pide en PC.
+Sin promesas: el riesgo principal sigue siendo el rendimiento. QuickJS sin JIT en el ARM11 de la New 3DS puede no dar para que el juego sea jugable, y la memoria (124 MB en CIA) es mucho menor que los 2 GB que el juego pide en PC.
 
 ## Legal
 
