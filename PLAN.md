@@ -1,0 +1,100 @@
+# Plan: WendyQuest en New Nintendo 3DS
+
+Fecha: 29 de diciembre de 2026. Estado: fase 4 en curso (navegador falso + pantalla de título). Nada promete que el port salga.
+
+## Norma del autor
+
+Si surge algún error durante el proceso, hay que avisarle y solucionarlo sin parar a preguntar. (Dada el 29 de diciembre de 2026; aplica a todas las fases.)
+
+## Qué es el juego
+
+- WendyQuest: Legend of the Four Corner Stones. Gratis en Steam (app 3339970), de 81monkeys.
+- Confirmado tras inspeccionar la copia del autor: **RPG Maker MZ v1.8.0**, 640×360, archivos sin cifrar, 23 plugins. Riesgo principal: Effekseer (efectos de combate) va en WebAssembly, y QuickJS no ejecuta WASM; habrá que sustituirlo o reimplementarlo.
+- Pide unos 500 MB de disco y 2 GB de RAM en PC. Es 2D pixel art.
+
+## Qué sirve del repo new3ds-port-factory
+
+Clonado en `new3ds-port-factory/` (6,4 MB). Leída su skill `.claude/skills/port-3ds`.
+
+**No sirve:** su traductor x86→C (`tools/x86aot`) ni su capa Windows/Direct3D 9 (`common/win32`). Eso es para juegos Windows sin código fuente. WendyQuest ya es JavaScript: no hay que traducir máquina, hay que darle un navegador falso.
+
+**Sí sirve (método y reglas):**
+
+- La ruta que su propio `recon.md` pone primera: «un runtime listo». Aquí el runtime lo construimos: motor JS + capa de navegador.
+- Hardware (`hardware.md`): una CIA tiene 124 MB de RAM, un `.3dsx` 96 MB. La GPU lee de memoria lineal. No liberar texturas que la GPU aún dibuja. Cada límite necesita una regla de qué saltar, nunca crashear.
+- Pantalla (`screen-controls.md`): llenar los 400×240 de arriba sin franjas; modo ancho 800×240 en 2D con `gfxSetWide(true)`; texto legible o no se entrega; botones A = sí, B = atrás en menús.
+- Pruebas (`emutest.md`): emulador Azahar sin ventana ni sonido, capturas miradas a ojo, cero líneas `unmapped` en el log, y «funciona en emulador» ≠ «funciona en consola». Azahar no mide la velocidad real.
+- Robot (`robot.md`): antes de entregar, un robot juega el juego entero en el emulador buscando cuelgues y fugas de memoria.
+- Etapas con puerta (`SKILL.md`): no se avanza si la etapa no pasa su prueba. Primer frame en consola real lo antes posible.
+
+## Cómo sería el port
+
+Pieza nueva, escrita por nosotros en C:
+
+1. **Motor JS: QuickJS** (sin JIT, ES2020). Ya clonado en `quickjs/` y compilado en esta máquina como prueba: funciona. Es la misma ruta que usa la industria para RPG Maker MV/MZ en consolas (QuickJS + puente PixiJS). Alternativa de referencia: quixjs (JavaScriptCore + SDL2 + OpenGL ES) corre MV/MZ en consolas Linux, pero no en 3DS.
+2. **Navegador falso:** implementar en C las APIs que el juego espera: `window`, `document`, canvas 2D, WebGL mínimo o interceptar PixiJS, `requestAnimationFrame`, eventos de teclado/mando, `localStorage` (guardado en SD), carga de archivos (JSON, PNG, OGG) desde RomFS/SD.
+3. **Gráficos:** citro2d/citro3d (devkitPro). Sprites y tilemaps como quads con textura. Convertir PNG a texturas 3DS en el PC antes, no en la consola. Pantalla de arriba 400×240 (800×240 en 2D); el juego es 16:9 aprox. (MV/MZ suele ser 816×624 o 1280×720): habrá que escalar y probablemente recortar o reencuadrar la interfaz. Abajo (320×240): mapa, menú o inventario, a decidir con el autor.
+4. **Audio:** ndsp de libctru. Música y efectos OGG decodificados en hilo aparte (stb_vorbis). Web Audio falso: solo lo que el juego use de verdad.
+5. **Controles:** cruceta/stick = moverse, A = confirmar, B = cancelar, X/Y = menú/correr. Táctil en pantalla inferior si hace falta.
+6. **Datos del juego:** fuera del repo, siempre. Cada uno usa su copia de Steam. En la consola: dentro de la CIA (RomFS) o en la SD, según tamaño (~500 MB cabe en SD sin problema; en CIA es grande pero posible).
+
+## Fases
+
+| Fase | Qué | Puerta (prueba) |
+|---|---|---|
+| 0 | Arranque: repo clonado, herramientas revisadas, plan | hecho 29-12-2026 |
+| 1 | Conseguir los archivos del juego (copia del autor) e inspeccionarlos: ¿MV o MZ? ¿plugins? ¿resolución? ¿tamaño real? | hecho 29-12-2026: MZ v1.8.0, 640×360, sin cifrar, 23 plugins |
+| 2 | Instalar la cadena 3DS + Azahar en esta máquina | hecho 29-12-2026: «hola» `.3dsx` compila y corre en Azahar (escribe en la SD virtual, sin cuelgues) |
+| 3 | QuickJS compilado para ARM11 corriendo un script en Azahar | hecho 29-12-2026: `qjs-test.3dsx` corre el script y deja `sdmc:/wendyquest-qjs.txt` con resultados y benchmarks |
+| 4 | Navegador falso mínimo + PixiJS: que el juego arranque | **pantalla de título visible en Azahar (captura)** ← primer hito. Avance 29-12-2026: título completo visible en el banco de PC (mismo runtime); en Azahar arranca y llega a Scene_Splash, muy lento (~0,5 fps de reloj real en el emulador con render por software) |
+| 5 | Primer frame en la New 3DS real del autor | El autor lo ve en su consola |
+| 6 | Mapa inicial jugable: moverse, hablar, menú | captura + robot sin cuelgues 5 min |
+| 7 | Combate, guardado en SD, audio completo | partida guardada y cargada |
+| 8 | Velocidad en consola real, doble pantalla, pulido | medido en la misma escena antes/después |
+| 9 | Robot juega el juego entero; empaquetar CIA | sin FAIL ni fugas; CIA instalada en Azahar |
+| 10 | El autor juega en su consola y confirma | confirmación con fecha |
+
+## Riesgos
+
+- **Rendimiento:** QuickJS sin JIT en un ARM11 a 804 MHz es mucho más lento que un PC. RPG Maker ya es pesado en JS. Puede ir a pocos FPS o no ser jugable. Es el riesgo número uno.
+- **Memoria:** 124 MB en CIA frente a 2 GB que pide en PC. Texturas grandes y plugins pueden no caber; tocará convertir y recortar.
+- **Plugins personalizados:** si el juego usa plugins raros (efectos, shaders, vídeo WebM, Steamworks), cada uno es trabajo extra o imposible.
+- **Resolución e interfaz:** texto pensado para 720p puede quedar ilegible a 400×240. La skill del repo lo marca como bloqueante.
+- **Vídeo:** si hay cinemáticas WebM, decodificarlas en 3DS es muy difícil.
+- **Guardado:** RPG Maker guarda en `localStorage`/archivos; hay que mapearlo a la SD sin perder partidas.
+
+## Herramientas en esta máquina (29-12-2026)
+
+devkitpro.org devuelve 403 desde esta red (también apt.devkitpro.org y pkg.devkitpro.org), así que dkp-pacman no se pudo usar. Alternativa real, todo desde fuentes oficiales:
+
+- Compilador: gcc-arm-none-eabi 13.2 de Ubuntu 24.04 (apt), con wrappers en `toolchain/devkitpro/devkitARM/bin/` que añaden `-mfpu=vfp` y las rutas de nuestro newlib.
+- newlib 4.6.0.20260123 compilado desde fuente con el parche oficial de devkitPro (`buildscripts/patches/`), solo multilib armv6k hard-float. Sin esto, libctru no compila (necesita `sys/iosupport.h` y libsysbase).
+- libctru, citro3d y citro2d compilados desde los repos de GitHub de devkitPro (citro2d a mano, con su shader compilado por picasso). Instalados en `toolchain/devkitpro/{libctru,portlibs/3ds}`.
+- Reglas y crt0 de devkitARM desde `devkitPro/devkitarm-rules` y `devkitPro/devkitarm-crtls`. Herramientas de PC compiladas: 3dsxtool, smdhtool, picasso, bin2s (en `toolchain/devkitpro/tools/bin/`).
+- Azahar 2127.1.1 (AppImage oficial, extraído en `toolchain/squashfs-root/`). Corre con Xvfb; la captura de pantalla sale negra con llvmpipe, así que la prueba del «hola» fue que escribe `sdmc:/wendyquest-hello.txt` y aguanta sin colgarse. Para capturas habrá que arreglar la captura o usar el dump de vídeo con cierre limpio.
+- Entorno: `source toolchain/env.sh` (pone DEVKITPRO, DEVKITARM y PATH).
+- Detalle de enlace: hay que enlazar libsysbase con `--whole-archive` o el linker de Ubuntu no mete sus objetos y faltan `__getreent`, `_exit`, etc. Ya está en el Makefile de `hello/`.
+- QuickJS compilado para ARM11 y corriendo en Azahar (fase 3, `qjs-test/`): script de prueba completo (fib, JSON, clases, Map, regex, Date) y semilla del navegador falso (window/document/localStorage/timers). Único parche al código de QuickJS: `getTimezoneOffset` sin `tm_gmtoff` (newlib de 3DS no lo trae). Pila del hilo principal subida a 1 MB (`__stacksize__`).
+- Benchmarks en Azahar (reloj emulado, NO velocidad real de consola): fib(25) 379 ms, JSON 10k parse 401 ms, objetos 1M accesos 1876 ms, bucle 10M sumas 12730 ms. La velocidad real solo se sabrá en la New 3DS del autor (fase 5).
+- Ojo tras reinicios de la máquina: el gcc ARM de Ubuntu puede desaparecer y toca reinstalarlo (`apt-get install gcc-arm-none-eabi`). La SD virtual de Azahar está en `~/.local/share/azahar-emu/sdmc/`.
+
+## Archivos del juego
+
+Descargados de la copia del autor (transfer.it) en `game/`, fuera del repo siempre. Inspección hecha: RPG Maker MZ v1.8.0, 640×360, sin cifrar, 23 plugins, Effekseer en WASM.
+
+## Legal
+
+Proyecto fan, sin afiliación con Nintendo, Wendy's ni 81monkeys. Sin archivos del juego en el repo ni en ninguna parte: cada persona usa su copia. No se rompen protecciones. Uso personal.
+
+- El autor confirmó el 29-12-2026 que tiene New 3DS con homebrew para probar el port en consola real. Pasó la carpeta del juego por transfer.it.
+
+## Fase 4: navegador falso (29-12-2026)
+
+Runtime propio en `runtime/` (fuera del repo de momento; solo se suben PLAN.md y README.md):
+
+- `runtime/host.c`: host nativo compartido PC/3DS. Expone `__native` a QuickJS: archivos desde la SD (`sdmc:/wendyquest/game/`), superficies RGBA, canvas 2D por software (drawImage con matriz, fillRect, get/putImageData), imágenes con stb_image, texto con stb_truetype usando las fuentes del juego, reloj, teclas 3DS y presentación al framebuffer superior (400×240, con franjas). Cada 240 frames vuelca un PPM a `sdmc:/wendyquest-frame.ppm` como evidencia (la captura de Azahar salía negra con llvmpipe; así no dependemos de ella y sirve igual en consola real).
+- `runtime/bootstrap.js`: navegador falso en JS (window/document/elementos, canvas 2D, Image, XHR/fetch desde archivos locales, localStorage, timers, rAF, FontFace, WebAudio falso silencioso, Effekseer falso, Firebase falso). Carga los scripts del core MZ en orden, parchea PixiJS a CanvasRenderer y lanza `Scene_Boot`. Los botones 3DS se traducen a teclas MZ (A=Z ok, B/X=X cancelar, cruceta, Y=shift, START=enter).
+- PixiJS: el del juego no trae CanvasRenderer (solo WebGL). Se usa **pixi.js-legacy 5.3.12** (misma versión, con renderer canvas) desde `runtime/libs/`, sin tocar los archivos del juego. Ojo fase 6: el Tilemap de MZ solo tiene renderer WebGL; habrá que escribir su ruta canvas.
+- Banco de PC (`runtime/host_pc`, mismo código): iterar errores ahí es ~100× más rápido que en Azahar. Resultado: **pantalla de título completa** (fondo, logo, START, gemas) a 640×360, captura en `runtime/titulo-pc.png`. Los 23 plugins cargan; quedan errores no bloqueantes (p. ej. `require` no definido en alguna ruta NW.js).
+- En Azahar el mismo `.3dsx` arranca, carga plugins y llega a Scene_Splash, pero el render por software + QuickJS interpretado va a ~0,5 fps de reloj real en el emulador (Azahar no mide velocidad real de consola; la cifra buena saldrá en la New 3DS del autor, fase 5). Optimizaciones ya hechas: reloj de juego fijo por frame (sin espiral de repeticiones de SceneManager), muestreo nearest al reducir imágenes. Siguientes palancas si hace falta: dibujar a 400×240 directo, cachear capas estáticas del título, puente a citro2d.
+- Errores encontrados y resueltos sin parar (norma del autor): faltaban queueMicrotask, parentElement, canPlayType, overrideMimeType, ImageBitmap global; los plugins Eli leen su nombre de `document.currentScript`; CanvasScaler exige `Graphics.app.view.parentElement`; la UI del juego es 1280×720 y CanvasScaler ajusta el canvas a 640×360 con escala 2.
