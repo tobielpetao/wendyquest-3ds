@@ -32,9 +32,9 @@ Este proyecto se desarrolla con ayuda de IA, de forma abierta:
 
 ## Estado
 
-Fase 7 conseguida (29 de diciembre de 2026): además del título en Azahar, la intro y el mapa jugable, ya hay combate real (comandos de acción incluidos, con sustituto propio de partículas para Effekseer, que va en WebAssembly), guardado/carga en SD comprobado tras reiniciar, y audio OGG decodificado de verdad (ndsp en la 3DS). Demostrado en el banco de PC con el mismo código que corre en la 3DS; captura y vídeo en el panel del proyecto.
+Fase 9 conseguida (30 de diciembre de 2026): un robot recorrió todo el juego en el banco de PC con el mismo código que corre en la 3DS — 164/164 mapas reales, 10/10 combates de jefes y final, arena/epílogo/créditos — sin cuelgues, y hay CIA instalable además del `.3dsx` (ambos sin archivos del juego; el juego se lee de la SD). El robot encontró y se arregló una fuga de memoria que colgaba el juego tras recorrer ~20 zonas. Antes: combate, guardado en SD, audio OGG, topes de memoria pensados para consola, pantalla inferior con estado del grupo y auditoría visual contra un gameplay completo.
 
-Pendiente: probar en la New 3DS real (velocidad de verdad), optimizar el render por software, doble pantalla y recortar memoria para que quepa en consola. El plan por fases, con riesgos, está en `PLAN.md`.
+Pendiente: probar en la New 3DS real (velocidad de verdad) y que el autor lo juegue entero. El plan por fases, con la lista de comprobación del robot y los riesgos, está en `PLAN.md`.
 
 Sin promesas: el riesgo principal sigue siendo el rendimiento. QuickJS sin JIT en el ARM11 de la New 3DS puede no dar para que el juego sea jugable, y la memoria (124 MB en CIA) es mucho menor que los 2 GB que el juego pide en PC.
 

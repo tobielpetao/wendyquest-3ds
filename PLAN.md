@@ -1,6 +1,6 @@
 # Plan: WendyQuest en New Nintendo 3DS
 
-Fecha: 29 de diciembre de 2026. Estado: fase 4 en curso (navegador falso + pantalla de título). Nada promete que el port salga.
+Fecha: 29 de diciembre de 2026. Estado: fase 9 hecha (robot recorre todo el juego + CIA); pendiente probar en consola real (fases 5 y 10). Nada promete que el port salga.
 
 ## Norma del autor
 
@@ -117,3 +117,49 @@ Runtime propio en `runtime/` (fuera del repo de momento; solo se suben PLAN.md y
 - Memoria: caché de imágenes con límite LRU (220) y de reducciones (48), liberando superficies. Superficies en combate ~61-95 MB en PC: aún hay que recortar para consola (fase 8).
 - `.3dsx` recompilado con todo lo anterior (ndsp + stb_vorbis compilan para ARM11).
 - Siguiente: fase 8, velocidad (render por software lento), doble pantalla y pulido; fase 5 sigue pendiente de la prueba en consola real del autor.
+
+## Referencia de verificación (fase 9)
+
+- Gameplay del juego completo al 100% pasado por el autor el 29-12-2026: https://youtu.be/9Cy2qSQ2Ra8
+- Uso: en la fase 9 (robot/verificación) sirve para saber qué zonas, jefes y final hay que comprobar que funcionan en el port, y contrastar el recorrido del robot con el juego real. No descargar el vídeo entero; consultar partes concretas si hace falta.
+
+## Norma permanente: comparar con el gameplay (29-12-2026)
+
+Orden del autor: «arregla todo lo que veas mal, compara el juego actual con el gameplay» y «hazlo siempre». En cada fase, comparar el port (título, intro, diálogos, mapas, HUD, combate, menús, fuentes, colores, efectos, música) con el gameplay de referencia https://youtu.be/9Cy2qSQ2Ra8 , arreglar todo lo arreglable sin parar, y dejar constancia de lo que no se pueda igualar con su alternativa.
+
+## Fase 8: velocidad, memoria, doble pantalla + auditoría vs gameplay (29-12-2026)
+
+- Auditoría contra el gameplay 100% (vídeo 5:39:48, frames por secciones): diferencias graves en combate (Wendy invisible, botones fantasma), banner de zona ilegible, HUD, diálogo y título sin Wendy/humo. Informe y comparativas en `runtime/audit/`.
+- Arreglos de causa raíz: XHR síncrono (Sprite_Animated no cargaba), caché que desalojaba texturas vivas, blend modes, gradientes, clip/arcos, ColorFilter CPU, fuente pixel EliMZ reactivada, memoria de canvas/TilingSprite/tilemap. Evidencia antes/después en `runtime/audit/fixes/`. Queda: busto/texto de diálogo en intro (tope de superficies en mapa 109), rombo de nivel, tracker de misión sin verificar, Effekseer sustituido (no igualable sin WASM; alternativa: partículas propias).
+- Memoria con topes duros pensados para consola: JS 40 + superficies 34 + audio PCM 14 = 88 MB + 8 reserva = 96 (.3dsx); CIA 124 con holgura. Medido: título JS 16,8 / sup 17,7 / audio 12,0 MB, 0 rechazos; combate sup 26,5-28,3 MB. Cachés por MB (imágenes 12, reducciones 4), purga por escena.
+- Velocidad: blend sin divisiones, fast paths 1:1/escalado entero, canvas 480×270 (WQ_SCALE=0.75, reversible), culling. Banco PC: título ~17-20 → ~2-3,3 ms/frame; 660 frames en 3,6 s de reloj con carga incluida. Ojo: PC no extrapola a ARM11; Azahar tampoco mide velocidad real. La cifra buena: consola real (fase 5, pendiente del autor).
+- Doble pantalla: inferior 320×240 con estado del grupo/enemigos, oro, mapa y controles en título, actualizada cada 30 frames. Sin táctil (KEY_TOUCH no llega al runtime).
+- Riesgos: BGM largo >~73 s queda en silencio por tope de audio hasta streaming ndsp; rechazos de superficie aún posibles cerca del tope; sin probar en consola real.
+- Siguiente: fase 9, robot que juega todo (contrastando zonas/jefes/final con el gameplay de referencia) + empaquetar CIA. Norma permanente: comparar con el gameplay en cada fase y arreglar lo que se vea mal.
+
+## Fase 9: robot que juega todo + CIA (30-12-2026)
+
+Robot en `runtime/bootstrap.js` (`WQ_ROBOT=maps|battles|final|all`, banco PC con el mismo código 3DS; `WQ_ROBOT_FAST=1` dibuja 1 de cada 30 frames para que el recorrido no tarde ~1 h). Grupo reforzado, encuentros aleatorios apagados, teleports del propio motor, diálogos avanzados con OK simulado, captura PPM por paso en `runtime/robot/`, logs en `runtime/robot-logs/`.
+
+### Lista de comprobación
+
+- [x] **164/164 mapas reales** (todos menos greyblocks de borrador, Dev/Loot Zone; créditos aparte): cada uno carga, renderiza, sus eventos autorun/paralelos corren ~90 frames y el jugador queda en el mapa, sin cuelgues. 4 procesos en paralelo, FIN ok=41 fail=0 en cada uno.
+- [x] **10/10 combates**: tutorial (15), Frydusa (2) y jefes por región — Mech Double Intro (14, derrota guionizada: se verificó también el camino de game over), Ice Cream Machine (23), Mech Chicken & Nugget (25), MechMuffin (31), MechFreezer (38), Mech Double (44), BigMech (95) y BigMechV2 (96). Cada combate entra, se dibuja (captura), corre turnos con input simulado y termina en victoria/retorno al mapa. El robot cura al grupo y remata enemigos a los 900 frames: verifica que el combate funciona, no que sea ganable a mano.
+- [x] **Final**: arena del jefe final (107), epílogo (190) y cadena de créditos (163, 189, 210, 220, 230, 239) cargan y corren sin cuelgues. Ojo: la transferencia natural epílogo→créditos no se completó en el robot (el evento del epílogo necesita interruptores de la partida real); los mapas de créditos se verificaron por teleport.
+- [x] **CIA instalable** sin archivos del juego (`runtime/wendyquest.cia`, 0,90 MB, `runtime/make_cia.py` con makerom+bannertool compilados desde fuente; RSF con SystemModeExt 124 MB, 804 MHz, acceso SD lectura/escritura). El juego sigue en `sdmc:/wendyquest/game/`, igual que el `.3dsx`. Sin probar aún en Azahar ni en consola.
+- [x] Paquete de prueba actualizado (`wendyquest-prueba.zip`): `.3dsx` nuevo, CIA, pixi-legacy y LEEME con las dos vías (Homebrew Launcher o FBI).
+
+### Errores encontrados por el robot y resueltos sin parar
+
+- **Fuga que colgaba el juego tras ~20 mapas** (el fallo grave de la fase): la caché de ImageManager y los canvas generados por plugins/HUD fuera del grafo de la escena se acumulaban hasta llenar el tope de superficies (700+, 34 MB); un decode rechazado dejaba la escena nueva sin `isReady` y el transfer colgado para siempre. En partida real habría pasado igual al recorrer zonas. Arreglos: purgar ImageManager no usado al cambiar de escena y de mapa, liberar bitmaps pequeños de ventanas (antes con umbral de tamaño), registro de canvas creados con purga de los viejos no usados, GC explícito (`__native.gc`) al limpiar. Tras el arreglo: ~228 superficies / 16,8 MB estables mapa a mapa.
+- Destruir Bitmaps en la limpieza anulaba su contexto y un plugin que lo reusara reventaba (`context of null` en el fondo de combate): ahora solo se libera la superficie, el objeto queda usable.
+- `CanvasRenderTarget.destroy` de Pixi anula canvas/context y el pool lo reusa roto en `Bitmap.snap`: neutralizado (las superficies las libera nuestro registro).
+
+### Qué falta para decir «juego completo»
+
+- Fase 5/10: primera imagen y **velocidad real en la New 3DS del autor** (banco PC y Azahar no la miden) y que el autor lo juegue y confirme.
+- El robot verifica carga/eventos/combates por teleport, no una partida entera a mano: puzles, interruptores de historia y balance quedan para la prueba real.
+- Pendientes de auditoría: busto/texto de diálogo en intro (en captura del robot el diálogo con busto ya se ve; falta confirmar en la intro real), rombo de nivel, tracker de misión sin verificar.
+- Effekseer sustituido por partículas propias (no igualable sin WASM).
+- BGM largo >~73 s puede quedar en silencio por el tope de audio hasta streaming ndsp.
+- Sin táctil en pantalla inferior. CIA sin probar en Azahar/consola.
