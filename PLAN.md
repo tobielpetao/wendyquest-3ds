@@ -182,3 +182,34 @@ Existe una build **privada** `privado/wendyquest-completo.3ds` con los archivos 
 ## Fase posterior: Old 3DS / 2DS (sin hacer aún)
 
 Tras validar en la New 3DS real, optimizar para Old 3DS/2DS: memoria ~64 MB en vez de 124 (topes JS/superficies/audio mucho más bajos, canvas más pequeño, caché de imágenes mínima), CPU a mitad de velocidad (268 MHz, sin L2 ni cores extra: QuickJS interpretado sufrirá; tocaría recortar efectos/iluminación, bajar resolución interna y quizá limitar la inferior a 1 fps), y asumir sacrificios visuales. No intentarlo hasta cerrar la versión New 3DS.
+
+## Rediseño pantalla inferior estilo menús del juego (30-12-2026)
+
+Al autor no le gustó la segunda pantalla anterior: orden de mirar los
+menús del gameplay e inspirarse al 100% en ellos. Frames estudiados del
+gameplay (11:00 menú de pausa, 11:05 Items, combate 11:30, diálogos):
+paneles azul marino translúcidos con borde cian fino y esquinas
+ornamentales, botones anchos abajo (Save/Options/Quit/Items) con el
+seleccionado en cian brillante, pestañas Items/Equipment/Key Items,
+lista de objetos en tiras con icono y cantidad, caja de stats HP/FP,
+píldora «27 Gold» arriba-izquierda, corazón+PV y botón Back circular
+arriba-derecha, fondo con el mapa oscurecido.
+
+La inferior ahora copia ese lenguaje con assets reales del juego:
+`BUTTON-UNPRESSED/PRESSED.png` (9-slice), `popup_border.png`,
+`BACK BUTTON.png`, `HudIcons.png` (corazón/rayo), `MINI HEADS.png`,
+fuente Montserrat del juego y fondo minimapa oscurecido de azul.
+Distribución: píldora Gold + zona como pestaña seleccionada +
+corazón/PV (o Back circular fuera del mapa, que es el botón Salir),
+mapa/grupo/combate a la izquierda, caja de stats HP/FP a la derecha
+y barra inferior de botones anchos Menú/Objetos/Guardar/Grupo-Mapa
+(fuera del mapa: Aceptar/Cancelar/Abajo). Filas de grupo/enemigos como
+la lista de Items. Funcionalidad intacta, probada con el piloto táctil
+(Guardar→Cancelar→Back→Grupo→Mapa→tocar mapa, Wendy camina).
+Evidencia: `runtime/comparativa-menu-inferior.png` y
+`runtime/ambas-pantallas.png`, subidas al panel. Paquete público y
+.3ds privado regenerados.
+
+Norma del autor: si falta un menú/asset/referencia, avisarle y lo pasa
+él; no inventar sustitutos. En este rediseño no faltó nada: todo salió
+del gameplay y de los assets del juego.
