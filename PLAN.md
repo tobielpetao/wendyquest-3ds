@@ -163,3 +163,22 @@ Robot en `runtime/bootstrap.js` (`WQ_ROBOT=maps|battles|final|all`, banco PC con
 - Effekseer sustituido por partículas propias (no igualable sin WASM).
 - BGM largo >~73 s puede quedar en silencio por el tope de audio hasta streaming ndsp.
 - Sin táctil en pantalla inferior. CIA sin probar en Azahar/consola.
+
+## Segunda pantalla táctil (30-12-2026)
+
+La inferior deja de ser un panel de texto: es una segunda pantalla con la estética del propio juego (skin de ventana `Window.png`, iconos de `IconSet.png`, marcador «You Are Here», fuente y colores crema/dorados del juego).
+
+- **Mapa de la zona** dibujado con los tiles reales del tileset (coordenadas exactas del motor MZ, centro de autotile), con Wendy (su marcador) y eventos: cian = salida a otra zona, amarillo = personaje/cosa. Se actualiza cada 6 frames en mapa.
+- **Botones táctiles** con lectura real `hidTouchRead` (`__native.touch`): en mapa Menú / Objetos / Guardar / Grupo↔Mapa; fuera del mapa Aceptar / Cancelar / Abajo / Salir. Guardar se desactiva si el juego no permite guardar; los demás se desactivan durante diálogos/eventos.
+- **Tocar el mapa** hace caminar a Wendy hasta esa casilla. Ojo: el destino MZ (`$gameTemp.setDestination`) lo borra un plugin cada frame, así que camina el runtime con `findDirectionTo`/`executeMove` del motor.
+- En combate la inferior muestra enemigos y PV; en Grupo, estado detallado. Franja inferior siempre con PV/PM del grupo.
+- Errores encontrados y resueltos: la pantalla de guardar del juego no sale con Cancelar (va a Opciones; se añadió botón Salir que vuelve de verdad), los iconos no salían si la imagen había sido desalojada de memoria (ahora se recarga al dibujar), y el muestreo de autotiles inicial daba colores falsos (corregido con las fórmulas del motor).
+- Prueba: piloto `WQ_TOUCH_TEST=1` en banco PC (Guardar→Salir→Grupo→Mapa→destino en el mapa) con capturas de ambas pantallas.
+
+## Build privada todo-en-uno (.3ds con el juego dentro)
+
+Existe una build **privada** `privado/wendyquest-completo.3ds` con los archivos del juego incrustados en romfs, solo para que el autor lo pruebe en el emulador de su móvil sin meter carpetas sueltas. **Nunca se sube a GitHub, ni al panel, ni a ningún sitio público.** El paquete público sigue sin datos del juego. El runtime lee de `sdmc:/wendyquest/game/` si existe y, si no, de `romfs:/game/`; guardar sigue yendo a la SD del emulador/consola.
+
+## Fase posterior: Old 3DS / 2DS (sin hacer aún)
+
+Tras validar en la New 3DS real, optimizar para Old 3DS/2DS: memoria ~64 MB en vez de 124 (topes JS/superficies/audio mucho más bajos, canvas más pequeño, caché de imágenes mínima), CPU a mitad de velocidad (268 MHz, sin L2 ni cores extra: QuickJS interpretado sufrirá; tocaría recortar efectos/iluminación, bajar resolución interna y quizá limitar la inferior a 1 fps), y asumir sacrificios visuales. No intentarlo hasta cerrar la versión New 3DS.
