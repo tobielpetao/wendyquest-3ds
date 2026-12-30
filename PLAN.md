@@ -238,3 +238,24 @@ todo salió de los assets del juego.
   cargando plugins), subida al panel. Probado en banco PC: título
   alcanzado y barra retirada sola; piloto automático + táctil sin
   regresión.
+
+## Error visual en Azahar: rayas verticales (30-12-2026)
+
+El autor probó el `.3ds` en su Azahar 2127.1.1 (Vulkan) y ambas
+pantallas salían con rayas verticales: la imagen de carga repetida en
+franjas estrechas. Reproducido igual en nuestro Azahar.
+
+Causa: `present_screen` usaba el alto físico del framebuffer
+(400/320) como stride. `gfxGetFramebuffer` devuelve el tamaño físico
+(240 de ancho × 400/320 de alto, pantalla apaisada rotada 90°) y el
+pixel apaisado (x,y) vive en `fb[(x*240 + (239-y))*3]` (BGR8; ver
+`console.c` de libctru). Con stride 400/320 cada columna caía
+desplazada y la imagen se repetía en franjas; además se escribía
+fuera del framebuffer. El PPM interno salía bien porque el fallo
+estaba solo en la presentación, no en el dibujo.
+
+Arreglo: stride = ancho físico (240). Verificado con captura real de
+la ventana de Azahar con el `.3ds` completo: ambas pantallas se ven
+bien (`runtime/azahar-carga-ok.png`, subida al panel). Paquete
+público y `.3ds` privado regenerados. Lección: verificar siempre con
+captura del emulador, no solo con el PPM interno.
