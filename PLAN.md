@@ -213,3 +213,28 @@ Evidencia: `runtime/comparativa-menu-inferior.png` y
 Norma del autor: si falta un menú/asset/referencia, avisarle y lo pasa
 él; no inventar sustitutos. En este rediseño no faltó nada: todo salió
 del gameplay y de los assets del juego.
+
+## Barra de carga (30-12-2026)
+
+La primera carga tarda minutos y la pantalla se quedaba negra, como
+colgada. Ahora, desde el primer frame, ambas pantallas muestran una
+pantalla de carga con la estética de los menús del juego: fondo del
+título oscurecido de azul, panel `popup_border`, barra con los botones
+`BUTTON-UNPRESSED/PRESSED` del juego, fuente Montserrat, porcentaje en
+dorado y la cabeza de Wendy del HUD marcando el avance. Nada inventado:
+todo salió de los assets del juego.
+
+- Progreso real por fases: motor (scripts del core, 5-35%), plugins
+  (38-65%, contando los 23 uno a uno), preparación (68%), datos
+  (72-86%, contando los JSON de la base de datos cargados) y título
+  (90-100%, hasta que `Scene_Title` está lista). El arranque se trocea
+  cediendo un frame por paso para poder presentar entre pasos; un
+  brillo recorre la barra cada frame para que siempre se vea movimiento
+  aunque una fase tarde.
+- La misma barra cubre esperas largas entre escenas (mapa/combate)
+  si la siguiente tarda más de 30 frames en estar lista.
+- Al terminar se libera la memoria del fondo y de los canvas de carga.
+- Evidencia: `runtime/pantalla-carga.png` (ambas pantallas al 45%,
+  cargando plugins), subida al panel. Probado en banco PC: título
+  alcanzado y barra retirada sola; piloto automático + táctil sin
+  regresión.
